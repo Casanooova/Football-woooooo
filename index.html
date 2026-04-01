@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kick Return Mobile - Special Teams</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      font-family: Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #08101e;
+      color: white;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      background: linear-gradient(to bottom, #163b1b, #2d7d34);
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hudBox {
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px;
+      text-align: center;
+      padding: 10px 6px;
+      font-size: 13px;
+      backdrop-filter: blur(3px);
+    }
+
+    .hudBox strong {
+      display: block;
+      font-size: 22px;
+      margin-top: 4px;
+    }
+
+    #menuButtons {
+      position: absolute;
+      top: 96px;
+      right: 12px;
+      z-index: 14;
+      display: flex;
+      gap: 8px;
+    }
+
+    .smallBtn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: white;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    #startScreen, #gameOverScreen, #upgradeScreen {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.55);
+      padding: 20px;
+    }
+
+    .panel {
+      width: min(92vw, 480px);
+      background: rgba(10,18,30,0.96);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      max-height: 88vh;
+      overflow: auto;
+    }
+
+    .panel h1, .panel h2 {
+      margin-bottom: 12px;
+    }
+
+    .panel p {
+      color: #d8dfeb;
+      line-height: 1.35;
+      margin-bottom: 10px;
+    }
+
+    .panel button {
+      margin-top: 10px;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      min-width: 150px;
+      background: #2d8cff;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .upgradeRow {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      text-align: left;
+    }
+
+    .upgradeHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .upgradeMeta {
+      color: #cbd5e1;
+      font-size: 14px;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .upgradeBtn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      background: #2563eb;
+      color: white;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .upgradeBtn:disabled {
+      background: #475569;
+      color: #cbd5e1;
+    }
+
+    #controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 220px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    #joystickArea {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.1);
+      pointer-events: auto;
+    }
+
+    #joystickBase {
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    #stick {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      left: 50px;
+      top: 50px;
+      border-radius: 50%;
+      background: rgba(45,140,255,0.82);
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+    }
+
+    #buttons {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      width: 200px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #buttons button {
+      min-height: 80px;
+      border: none;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.12);
+      color: white;
+      font-weight: bold;
+      font-size: 18px;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    #shootBtn {
+      min-height: 88px;
+      font-size: 22px;
+      background: rgba(45,140,255,0.35);
+    }
+
+    #jukeBtn {
+      min-height: 92px;
+      font-size: 22px;
+      background: rgba(255,255,255,0.16);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hudBox">Yards<strong id="yards">0</strong></div>
+    <div class="hudBox">Record<strong id="record">0</strong></div>
+    <div class="hudBox">Lives<strong id="lives">3</strong></div>
+    <div class="hudBox">Tokens<strong id="tokens">0</strong></div>
+  </div>
+
+  <div id="menuButtons">
+    <button id="upgradeBtnTop" class="smallBtn">UPGRADES</button>
+  </div>
+
+  <div id="startScreen">
+    <div class="panel">
+      <h1>Kick Return Mobile</h1>
+      <p>Now built to feel more like real special teams.</p>
+      <p>Track the kick, catch it, follow your blockers, read the seam, and hit the lane before contain closes.</p>
+      <p>Every 100 yards gives you 1 token for upgrades.</p>
+      <button id="startBtn">Start</button>
+    </div>
+  </div>
+
+  <div id="gameOverScreen" class="hidden">
+    <div class="panel">
+      <h2>Run Over</h2>
+      <p>Your yards: <strong id="finalYards">0</strong></p>
+      <p>Record: <strong id="finalRecord">0</strong></p>
+      <button id="restartBtn">Play Again</button>
+    </div>
+  </div>
+
+  <div id="upgradeScreen" class="hidden">
+    <div class="panel">
+      <h2>Upgrades</h2>
+      <p>Available tokens: <strong id="upgradeTokens">0</strong></p>
+
+      <div class="upgradeRow">
+        <div class="upgradeHeader">
+          <span>Speed</span>
+          <span id="speedLevel">Lv 0/5</span>
+        </div>
+        <div class="upgradeMeta" id="speedMeta"></div>
+        <button id="speedUpgradeBtn" class="upgradeBtn">Upgrade</button>
+      </div>
+
+      <div class="upgradeRow">
+        <div class="upgradeHeader">
+          <span>Shoot Cooldown</span>
+          <span id="shootLevel">Lv 0/5</span>
+        </div>
+        <div class="upgradeMeta" id="shootMeta"></div>
+        <button id="shootUpgradeBtn" class="upgradeBtn">Upgrade</button>
+      </div>
+
+      <div class="upgradeRow">
+        <div class="upgradeHeader">
+          <span>Juke Distance</span>
+          <span id="jukeLevel">Lv 0/5</span>
+        </div>
+        <div class="upgradeMeta" id="jukeMeta"></div>
+        <button id="jukeUpgradeBtn" class="upgradeBtn">Upgrade</button>
+      </div>
+
+      <button id="closeUpgradeBtn">Close</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div id="joystickArea">
+      <div id="joystickBase"></div>
+      <div id="stick"></div>
+    </div>
+
+    <div id="buttons">
+      <button id="shootBtn">SHOOT</button>
+      <button id="jukeBtn">JUKE</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    function sizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    sizeCanvas();
+    window.addEventListener("resize", sizeCanvas);
+
+    const yardsEl = document.getElementById("yards");
+    const recordEl = document.getElementById("record");
+    const livesEl = document.getElementById("lives");
+    const tokensEl = document.getElementById("tokens");
+
+    const finalYardsEl = document.getElementById("finalYards");
+    const finalRecordEl = document.getElementById("finalRecord");
+
+    const startScreen = document.getElementById("startScreen");
+    const gameOverScreen = document.getElementById("gameOverScreen");
+    const upgradeScreen = document.getElementById("upgradeScreen");
+
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const upgradeBtnTop = document.getElementById("upgradeBtnTop");
+    const closeUpgradeBtn = document.getElementById("closeUpgradeBtn");
+
+    const joystickArea = document.getElementById("joystickArea");
+    const stick = document.getElementById("stick");
+
+    const shootBtn = document.getElementById("shootBtn");
+    const jukeBtn = document.getElementById("jukeBtn");
+
+    const upgradeTokens = document.getElementById("upgradeTokens");
+    const speedLevelEl = document.getElementById("speedLevel");
+    const shootLevelEl = document.getElementById("shootLevel");
+    const jukeLevelEl = document.getElementById("jukeLevel");
+    const speedMetaEl = document.getElementById("speedMeta");
+    const shootMetaEl = document.getElementById("shootMeta");
+    const jukeMetaEl = document.getElementById("jukeMeta");
+    const speedUpgradeBtn = document.getElementById("speedUpgradeBtn");
+    const shootUpgradeBtn = document.getElementById("shootUpgradeBtn");
+    const jukeUpgradeBtn = document.getElementById("jukeUpgradeBtn");
+
+    const SAVE_KEY = "kickReturnSpecialTeams_v1";
+
+    function loadSave() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        return {
+          record: 0,
+          tokens: 0,
+          upgrades: { speed: 0, shoot: 0, juke: 0 }
+        };
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          record: Number(parsed.record || 0),
+          tokens: Number(parsed.tokens || 0),
+          upgrades: {
+            speed: Number(parsed.upgrades?.speed || 0),
+            shoot: Number(parsed.upgrades?.shoot || 0),
+            juke: Number(parsed.upgrades?.juke || 0)
+          }
+        };
+      } catch {
+        return {
+          record: 0,
+          tokens: 0,
+          upgrades: { speed: 0, shoot: 0, juke: 0 }
+        };
+      }
+    }
+
+    const save = loadSave();
+
+    const state = {
+      running: false,
+      gameOver: false,
+      pausedForMenu: false,
+      phase: "pregame", // kickoff, live, dead
+      yards: 0,
+      record: save.record,
+      lives: 3,
+      cameraY: 0,
+      spawnTimer: 0,
+      playClock: 0,
+      tokens: save.tokens,
+      milestoneClaimed: 0,
+      kickoffDelayAfterCatch: 0,
+      upgrades: {
+        speed: save.upgrades.speed,
+        shoot: save.upgrades.shoot,
+        juke: save.upgrades.juke
+      }
+    };
+
+    const player = {
+      x: 0,
+      y: 0,
+      radius: 14,
+      facingX: 0,
+      facingY: -1,
+      jukeCooldown: 0,
+      invuln: 0,
+      fireCooldown: 0,
+      reload: 0,
+      ammo: 8,
+      maxAmmo: 8,
+      catchSlowTimer: 0,
+      burstTimer: 0
+    };
+
+    const kickoff = {
+      active: false,
+      ballX: 0,
+      ballY: 0,
+      targetX: 0,
+      targetY: 0,
+      startY: 0,
+      totalFrames: 90,
+      frame: 0
+    };
+
+    const world = { width: 420 };
+
+    const joystick = {
+      active: false,
+      pointerId: null,
+      dx: 0,
+      dy: 0,
+      maxDist: 46
+    };
+
+    let defenders = [];
+    let blockers = [];
+    let bullets = [];
+    let splats = [];
+    let animId = null;
+
+    function saveProgress() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        record: state.record,
+        tokens: state.tokens,
+        upgrades: state.upgrades
+      }));
+    }
+
+    function getSpeedStat() {
+      return 4.6 + state.upgrades.speed * 0.45;
+    }
+
+    function getShootCooldownStat() {
+      return Math.max(4, 10 - state.upgrades.shoot);
+    }
+
+    function getJukeDistanceStat() {
+      return 60 + state.upgrades.juke * 14;
+    }
+
+    function getJukeCooldownStat() {
+      return Math.max(22, 68 - state.upgrades.juke * 4);
+    }
+
+    function getUpgradeCost(type) {
+      const level = state.upgrades[type];
+      return [1, 2, 3, 5, 7][level] ?? null;
+    }
+
+    function refreshUpgradeMenu() {
+      upgradeTokens.textContent = state.tokens;
+
+      speedLevelEl.textContent = `Lv ${state.upgrades.speed}/5`;
+      shootLevelEl.textContent = `Lv ${state.upgrades.shoot}/5`;
+      jukeLevelEl.textContent = `Lv ${state.upgrades.juke}/5`;
+
+      const speedCost = getUpgradeCost("speed");
+      const shootCost = getUpgradeCost("shoot");
+      const jukeCost = getUpgradeCost("juke");
+
+      speedMetaEl.textContent = `Current speed: ${getSpeedStat().toFixed(2)}${speedCost ? ` • Next cost: ${speedCost}` : " • MAXED"}`;
+      shootMetaEl.textContent = `Current cooldown: ${getShootCooldownStat()} frames${shootCost ? ` • Next cost: ${shootCost}` : " • MAXED"}`;
+      jukeMetaEl.textContent = `Current juke: ${getJukeDistanceStat()} px${jukeCost ? ` • Next cost: ${jukeCost}` : " • MAXED"}`;
+
+      speedUpgradeBtn.disabled = speedCost === null || state.tokens < speedCost;
+      shootUpgradeBtn.disabled = shootCost === null || state.tokens < shootCost;
+      jukeUpgradeBtn.disabled = jukeCost === null || state.tokens < jukeCost;
+
+      speedUpgradeBtn.textContent = speedCost === null ? "MAXED" : `Upgrade (${speedCost})`;
+      shootUpgradeBtn.textContent = shootCost === null ? "MAXED" : `Upgrade (${shootCost})`;
+      jukeUpgradeBtn.textContent = jukeCost === null ? "MAXED" : `Upgrade (${jukeCost})`;
+    }
+
+    function buyUpgrade(type) {
+      const cost = getUpgradeCost(type);
+      if (cost === null || state.tokens < cost) return;
+      state.tokens -= cost;
+      state.upgrades[type]++;
+      saveProgress();
+      updateHud();
+      refreshUpgradeMenu();
+    }
+
+    function resetStick() {
+      joystick.active = false;
+      joystick.pointerId = null;
+      joystick.dx = 0;
+      joystick.dy = 0;
+      stick.style.transform = "translate(0px, 0px)";
+    }
+
+    function updateHud() {
+      yardsEl.textContent = state.yards;
+      recordEl.textContent = state.record;
+      livesEl.textContent = state.lives;
+      tokensEl.textContent = state.tokens;
+    }
+
+    function startGame() {
+      startScreen.classList.add("hidden");
+      gameOverScreen.classList.add("hidden");
+      upgradeScreen.classList.add("hidden");
+      resetGame();
+      if (!animId) loop();
+    }
+
+    function endGame() {
+      state.running = false;
+      state.gameOver = true;
+      state.phase = "dead";
+      finalYardsEl.textContent = state.yards;
+      finalRecordEl.textContent = state.record;
+      saveProgress();
+      gameOverScreen.classList.remove("hidden");
+    }
+
+    function openUpgradeMenu() {
+      state.pausedForMenu = true;
+      refreshUpgradeMenu();
+      upgradeScreen.classList.remove("hidden");
+    }
+
+    function closeUpgradeMenu() {
+      state.pausedForMenu = false;
+      upgradeScreen.classList.add("hidden");
+    }
+
+    function clampPlayer() {
+      player.x = Math.max(18, Math.min(world.width - 18, player.x));
+    }
+
+    function startKickoff() {
+      kickoff.active = true;
+      kickoff.frame = 0;
+      kickoff.totalFrames = 78 + Math.floor(Math.random() * 26);
+
+      const targetBand = [0.18, 0.35, 0.5, 0.65, 0.82][Math.floor(Math.random() * 5)];
+      kickoff.targetX = 30 + (world.width - 60) * targetBand + (Math.random() - 0.5) * 22;
+      kickoff.targetY = player.y - (155 + Math.random() * 120);
+      kickoff.startY = kickoff.targetY - (520 + Math.random() * 140);
+      kickoff.ballX = kickoff.targetX + (Math.random() - 0.5) * 40;
+      kickoff.ballY = kickoff.startY;
+    }
+
+    function spawnReturnBlockers() {
+      blockers = [];
+      const baseY = player.y - 70;
+
+      const wedge = [
+        { x: player.x - 34, y: baseY - 8 },
+        { x: player.x,      y: baseY - 18 },
+        { x: player.x + 34, y: baseY - 8 },
+        { x: player.x - 72, y: baseY + 26 },
+        { x: player.x + 72, y: baseY + 26 }
+      ];
+
+      wedge.forEach((p, i) => {
+        blockers.push({
+          x: Math.max(20, Math.min(world.width - 20, p.x)),
+          y: p.y,
+          laneX: p.x,
+          speed: 1.65 + Math.random() * 0.2,
+          r: 13,
+          role: i < 3 ? "lead" : "escort",
+          engaged: false,
+          targetId: null
+        });
+      });
+    }
+
+    function createDefender(x, y, type, role, laneX) {
+      const data = {
+        gunner: {
+          speed: 1.55 + Math.random() * 0.28 + Math.min(0.7, state.yards / 800),
+          trim: "#111827",
+          pants: "#0f172a",
+          r: 13
+        },
+        filler: {
+          speed: 1.28 + Math.random() * 0.22 + Math.min(0.65, state.yards / 900),
+          trim: "#1f2937",
+          pants: "#111827",
+          r: 14
+        },
+        safety: {
+          speed: 1.05 + Math.random() * 0.18 + Math.min(0.55, state.yards / 1100),
+          trim: "#374151",
+          pants: "#0f172a",
+          r: 15
+        }
+      }[type];
+
+      defenders.push({
+        id: Math.random().toString(36).slice(2),
+        x,
+        y,
+        r: data.r,
+        speed: data.speed,
+        type,
+        role,
+        laneX,
+        jersey: "#111111",
+        trim: data.trim,
+        pants: data.pants,
+        pursueOffsetX: (Math.random() - 0.5) * 20
+      });
+    }
+
+    function spawnCoverageUnit() {
+      const baseY = player.y - canvas.height - 120;
+      const left = 34;
+      const right = world.width - 34;
+      const width = right - left;
+      const kind = ["leftLoad", "rightLoad", "middleSeam", "balanced", "edgeContain"][Math.floor(Math.random() * 5)];
+
+      if (kind === "leftLoad") {
+        [0.10,0.20,0.30,0.42,0.62,0.82].forEach((p, i) => {
+          createDefender(
+            left + width * p + (Math.random() - 0.5) * 8,
+            baseY - i * 10,
+            i < 2 ? "gunner" : i === 5 ? "safety" : "filler",
+            i < 4 ? "attack" : "contain",
+            left + width * p
+          );
+        });
+      } else if (kind === "rightLoad") {
+        [0.18,0.38,0.58,0.70,0.80,0.90].forEach((p, i) => {
+          createDefender(
+            left + width * p + (Math.random() - 0.5) * 8,
+            baseY - i * 10,
+            i > 3 ? "gunner" : i === 0 ? "safety" : "filler",
+            i < 2 ? "contain" : "attack",
+            left + width * p
+          );
+        });
+      } else if (kind === "middleSeam") {
+        [0.08,0.22,0.38,0.62,0.78,0.92].forEach((p, i) => {
+          createDefender(
+            left + width * p + (Math.random() - 0.5) * 10,
+            baseY - Math.abs(3 - i) * 10,
+            (p < 0.18 || p > 0.82) ? "gunner" : "filler",
+            (p < 0.30 || p > 0.70) ? "contain" : "attack",
+            left + width * p
+          );
+        });
+        createDefender(world.width / 2, baseY - 98, "safety", "attack", world.width / 2);
+      } else if (kind === "balanced") {
+        [0.12,0.28,0.44,0.56,0.72,0.88].forEach((p, i) => {
+          createDefender(
+            left + width * p + (Math.random() - 0.5) * 8,
+            baseY - (i % 2) * 18,
+            i === 0 || i === 5 ? "gunner" : "filler",
+            i === 0 || i === 5 ? "contain" : "attack",
+            left + width * p
+          );
+        });
+        createDefender(world.width / 2 + (Math.random()-0.5)*20, baseY - 105, "safety", "attack", world.width/2);
+      } else {
+        [0.10,0.24,0.46,0.54,0.76,0.90].forEach((p, i) => {
+          createDefender(
+            left + width * p + (Math.random() - 0.5) * 8,
+            baseY - i * 7,
+            i === 0 || i === 5 ? "gunner" : i === 2 || i === 3 ? "filler" : "filler",
+            i === 0 || i === 5 ? "contain" : "attack",
+            left + width * p
+          );
+        });
+        createDefender(world.width / 2, baseY - 120, "safety", "attack", world.width / 2);
+      }
+    }
+
+    function shoot() {
+      if (!state.running || state.pausedForMenu) return;
+      if (state.phase !== "live") return;
+      if (player.fireCooldown > 0) return;
+      if (player.ammo <= 0) return;
+
+      let fx = player.facingX;
+      let fy = player.facingY;
+      if (fx === 0 && fy === 0) fy = -1;
+
+      const mag = Math.hypot(fx, fy) || 1;
+      fx /= mag;
+      fy /= mag;
+
+      bullets.push({
+        x: player.x + fx * 10,
+        y: player.y + fy * 10,
+        vx: fx * 11,
+        vy: fy * 11,
+        r: 5
+      });
+
+      player.ammo--;
+      player.fireCooldown = getShootCooldownStat();
+    }
+
+    function juke() {
+      if (!state.running || state.pausedForMenu) return;
+      if (state.phase !== "live") return;
+      if (player.jukeCooldown > 0) return;
+
+      let dx = joystick.dx;
+      let dy = joystick.dy;
+      const mag = Math.hypot(dx, dy);
+
+      if (mag < 0.1) {
+        dx = Math.random() < 0.5 ? -1 : 1;
+        dy = -0.2;
+      } else {
+        dx /= mag;
+        dy /= mag;
+      }
+
+      const distance = getJukeDistanceStat();
+      player.x += dx * distance;
+      player.y += dy * distance;
+      clampPlayer();
+      player.invuln = Math.max(player.invuln, 8);
+      player.jukeCooldown = getJukeCooldownStat();
+    }
+
+    function resetGame() {
+      state.running = true;
+      state.gameOver = false;
+      state.pausedForMenu = false;
+      state.yards = 0;
+      state.lives = 3;
+      state.cameraY = 0;
+      state.spawnTimer = 9999;
+      state.playClock = 0;
+      state.milestoneClaimed = 0;
+      state.phase = "kickoff";
+      state.kickoffDelayAfterCatch = 0;
+
+      player.x = world.width / 2;
+      player.y = 360;
+      player.facingX = 0;
+      player.facingY = -1;
+      player.jukeCooldown = 0;
+      player.invuln = 0;
+      player.fireCooldown = 0;
+      player.reload = 0;
+      player.ammo = player.maxAmmo;
+      player.catchSlowTimer = 0;
+      player.burstTimer = 0;
+
+      defenders = [];
+      blockers = [];
+      bullets = [];
+      splats = [];
+
+      startKickoff();
+      resetStick();
+      updateHud();
+      refreshUpgradeMenu();
+    }
+
+    function updatePlayerMovement() {
+      const mag = Math.hypot(joystick.dx, joystick.dy);
+      let moveX = 0;
+      let moveY = 0;
+
+      if (mag > 0.05) {
+        moveX = joystick.dx / Math.max(1, mag);
+        moveY = joystick.dy / Math.max(1, mag);
+      }
+
+      let speed = getSpeedStat() * Math.min(1, Math.max(mag, 0.55));
+
+      if (state.phase === "kickoff") speed *= 0.92;
+      if (player.catchSlowTimer > 0) speed *= 0.72;
+      if (player.burstTimer > 0) speed *= 1.18;
+
+      player.x += moveX * speed;
+      player.y += moveY * speed;
+
+      if (moveX !== 0 || moveY !== 0) {
+        player.facingX = moveX;
+        player.facingY = moveY;
+      }
+
+      clampPlayer();
+    }
+
+    function updateKickoff() {
+      if (!kickoff.active) return;
+
+      kickoff.frame++;
+      const t = Math.min(1, kickoff.frame / kickoff.totalFrames);
+
+      kickoff.ballX += (kickoff.targetX - kickoff.ballX) * 0.055;
+      kickoff.ballY = kickoff.startY + (kickoff.targetY - kickoff.startY) * t;
+
+      if (player.y > kickoff.targetY + 120) {
+        player.y -= 1.1;
+      }
+
+      const dist = Math.hypot(player.x - kickoff.targetX, player.y - kickoff.targetY);
+
+      if (t >= 1) {
+        kickoff.active = false;
+        player.y = kickoff.targetY + 10;
+
+        if (dist < 24) {
+          player.burstTimer = 45;
+          player.catchSlowTimer = 0;
+        } else {
+          player.catchSlowTimer = 18;
+        }
+
+        spawnReturnBlockers();
+        state.phase = "live";
+        state.kickoffDelayAfterCatch = 36;
+        state.spawnTimer = 48;
+      }
+    }
+
+    function updatePlayerStats() {
+      if (player.jukeCooldown > 0) player.jukeCooldown--;
+      if (player.invuln > 0) player.invuln--;
+      if (player.fireCooldown > 0) player.fireCooldown--;
+      if (player.catchSlowTimer > 0) player.catchSlowTimer--;
+      if (player.burstTimer > 0) player.burstTimer--;
+
+      if (player.ammo <= 0) {
+        player.reload++;
+        if (player.reload >= 48) {
+          player.ammo = player.maxAmmo;
+          player.reload = 0;
+        }
+      } else {
+        player.reload = 0;
+      }
+
+      state.yards = Math.max(0, Math.floor(-player.y / 10));
+
+      const earnedMilestones = Math.floor(state.yards / 100);
+      if (earnedMilestones > state.milestoneClaimed) {
+        state.tokens += earnedMilestones - state.milestoneClaimed;
+        state.milestoneClaimed = earnedMilestones;
+        saveProgress();
+      }
+
+      if (state.yards > state.record) {
+        state.record = state.yards;
+        saveProgress();
+      }
+    }
+
+    function updateCamera() {
+      const target = player.y - canvas.height * 0.72;
+      state.cameraY += (target - state.cameraY) * 0.14;
+    }
+
+    function updateBlockers() {
+      for (let i = blockers.length - 1; i >= 0; i--) {
+        const b = blockers[i];
+
+        let targetX = b.laneX;
+        let targetY = player.y - (b.role === "lead" ? 70 : 45);
+
+        let nearest = null;
+        let nearestDist = Infinity;
+
+        for (const d of defenders) {
+          const dist = Math.hypot(b.x - d.x, b.y - d.y);
+          if (dist < nearestDist && d.y < player.y + 40) {
+            nearest = d;
+            nearestDist = dist;
+          }
+        }
+
+        if (nearest && nearestDist < 65) {
+          targetX = nearest.x;
+          targetY = nearest.y;
+          b.engaged = true;
+        } else {
+          b.engaged = false;
+        }
+
+        let dx = targetX - b.x;
+        let dy = targetY - b.y;
+        const mag = Math.hypot(dx, dy) || 1;
+        dx /= mag;
+        dy /= mag;
+
+        b.x += dx * b.speed;
+        b.y += dy * b.speed * 0.95;
+
+        b.x = Math.max(18, Math.min(world.width - 18, b.x));
+
+        if (b.y > player.y + 120) {
+          b.y = player.y + 120;
+        }
+
+        if (b.y < player.y - 180) {
+          blockers.splice(i, 1);
+        }
+      }
+    }
+
+    function updateDefenders() {
+      for (let i = defenders.length - 1; i >= 0; i--) {
+        const d = defenders[i];
+
+        let targetX = d.laneX;
+        let targetY = player.y + 10;
+
+        if (d.type === "gunner") {
+          targetX = player.x + player.facingX * 28 + d.pursueOffsetX;
+          targetY = player.y + 16;
+        } else if (d.type === "filler") {
+          if (d.role === "contain") {
+            targetX = d.laneX + (player.x - d.laneX) * 0.16;
+            targetY = player.y - 6;
+          } else {
+            targetX = player.x + player.facingX * 12;
+            targetY = player.y + 14;
+          }
+        } else if (d.type === "safety") {
+          targetX = player.x + player.facingX * 6;
+          targetY = player.y - 42;
+        }
+
+        // react to blockers if they are in the lane
+        for (const b of blockers) {
+          const bd = Math.hypot(d.x - b.x, d.y - b.y);
+          if (bd < 52) {
+            targetX += (d.x - b.x) * 0.9;
+            targetY += (d.y - b.y) * 0.4;
+          }
+        }
+
+        let dx = targetX - d.x;
+        let dy = targetY - d.y;
+        const mag = Math.hypot(dx, dy) || 1;
+        dx /= mag;
+        dy /= mag;
+
+        d.x += dx * d.speed;
+        d.y += dy * d.speed * 1.02;
+
+        if (d.role === "contain") {
+          d.x += (d.laneX - d.x) * 0.02;
+        }
+
+        // blocker collisions
+        for (const b of blockers) {
+          const blockDist = Math.hypot(d.x - b.x, d.y - b.y);
+          if (blockDist < d.r + b.r + 2) {
+            const pushX = d.x - b.x;
+            const pushY = d.y - b.y;
+            const pushMag = Math.hypot(pushX, pushY) || 1;
+            d.x += (pushX / pushMag) * 2.4;
+            d.y += (pushY / pushMag) * 1.4;
+          }
+        }
+
+        const hitDist = Math.hypot(player.x - d.x, player.y - d.y);
+        if (hitDist < player.radius + d.r) {
+          if (player.invuln <= 0) {
+            state.lives--;
+            player.invuln = 48;
+            player.x = world.width / 2;
+            player.y += 85;
+            clampPlayer();
+
+            if (state.lives <= 0) {
+              endGame();
+              return;
+            }
+          }
+        }
+
+        if (d.y > player.y + canvas.height + 180) {
+          defenders.splice(i, 1);
+        }
+      }
+    }
+
+    function updateBullets() {
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x < -20 || b.x > world.width + 20 || b.y < player.y - canvas.height - 300 || b.y > player.y + canvas.height + 100) {
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        let removed = false;
+        for (let j = defenders.length - 1; j >= 0; j--) {
+          const d = defenders[j];
+          const dist = Math.hypot(b.x - d.x, b.y - d.y);
+          if (dist < b.r + d.r) {
+            splats.push({
+              x: d.x,
+              y: d.y,
+              r: 8 + Math.random() * 8,
+              life: 18,
+              color: ["#4fc3ff", "#00d084", "#ffd166", "#ff5fa2"][Math.floor(Math.random() * 4)]
+            });
+            defenders.splice(j, 1);
+            bullets.splice(i, 1);
+            removed = true;
+            break;
+          }
+        }
+        if (removed) continue;
+      }
+    }
+
+    function updateSplats() {
+      for (let i = splats.length - 1; i >= 0; i--) {
+        splats[i].life--;
+        if (splats[i].life <= 0) splats.splice(i, 1);
+      }
+    }
+
+    function updateSpawns() {
+      if (state.phase !== "live") return;
+
+      if (state.kickoffDelayAfterCatch > 0) {
+        state.kickoffDelayAfterCatch--;
+        return;
+      }
+
+      state.spawnTimer--;
+      if (state.spawnTimer <= 0) {
+        spawnCoverageUnit();
+        if (Math.random() < 0.35) {
+          // backside or late fold pursuit
+          createDefender(
+            26 + Math.random() * (world.width - 52),
+            player.y - canvas.height - 170,
+            Math.random() < 0.5 ? "gunner" : "safety",
+            "attack",
+            player.x
+          );
+        }
+
+        const minGap = Math.max(26, 62 - Math.floor(state.yards / 140));
+        state.spawnTimer = minGap + Math.floor(Math.random() * 24);
+      }
+    }
+
+    function update() {
+      if (state.pausedForMenu || !state.running) return;
+
+      state.playClock++;
+      updatePlayerMovement();
+      updateKickoff();
+      updatePlayerStats();
+      updateCamera();
+
+      if (state.phase === "live") {
+        updateBlockers();
+        updateDefenders();
+        updateBullets();
+        updateSplats();
+        updateSpawns();
+      }
+
+      updateHud();
+    }
+
+    function worldToScreenY(y) {
+      return y - state.cameraY;
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function drawField() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const fieldX = (canvas.width - world.width) / 2;
+      const fieldW = world.width;
+
+      ctx.fillStyle = "#274126";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#bfc7cf";
+      ctx.fillRect(fieldX - 14, 0, 10, canvas.height);
+      ctx.fillRect(fieldX + fieldW + 4, 0, 10, canvas.height);
+
+      const stripeH = 90;
+      const firstStripe = Math.floor((state.cameraY - 200) / stripeH) * stripeH;
+      for (let y = firstStripe; y < state.cameraY + canvas.height + 200; y += stripeH) {
+        const sy = worldToScreenY(y);
+        ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? "#2e8336" : "#27722f";
+        ctx.fillRect(fieldX, sy, fieldW, stripeH);
+      }
+
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(fieldX, -50, fieldW, canvas.height + 100);
+
+      const lineGap = 120;
+      const firstLineWorld = Math.floor((state.cameraY - 400) / lineGap) * lineGap;
+      for (let y = firstLineWorld; y < state.cameraY + canvas.height + 240; y += lineGap) {
+        const sy = worldToScreenY(y);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fieldX, sy);
+        ctx.lineTo(fieldX + fieldW, sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 2;
+        for (const hx of [fieldX + 85, fieldX + fieldW - 85]) {
+          ctx.beginPath();
+          ctx.moveTo(hx - 12, sy + 60);
+          ctx.lineTo(hx + 12, sy + 60);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2 - 16, sy + 60);
+        ctx.lineTo(canvas.width / 2 + 16, sy + 60);
+        ctx.stroke();
+
+        const yardNum = Math.abs(Math.floor((-y / 12) % 100));
+        if (sy > -50 && sy < canvas.height + 50) {
+          ctx.save();
+          ctx.fillStyle = "rgba(255,255,255,0.20)";
+          ctx.font = "bold 24px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(String(yardNum).padStart(2, "0"), fieldX + 40, sy + 82);
+          ctx.fillText(String(yardNum).padStart(2, "0"), fieldX + fieldW - 40, sy + 82);
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawFootballPlayer(x, y, helmetColor, jerseyColor, pantsColor, facingX, facingY, hasBall, isUser = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const angle = Math.atan2(facingY || -1, facingX || 0.001) + Math.PI / 2;
+      ctx.rotate(angle);
+
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(0, 18, 11, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-4, 11);
+      ctx.lineTo(-7, 21);
+      ctx.moveTo(4, 11);
+      ctx.lineTo(7, 21);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-10, -1);
+      ctx.lineTo(-16, 6);
+      ctx.moveTo(10, -1);
+      ctx.lineTo(16, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = pantsColor;
+      roundRect(ctx, -8, 6, 16, 10, 4);
+      ctx.fill();
+
+      ctx.fillStyle = jerseyColor;
+      roundRect(ctx, -10, -8, 20, 18, 5);
+      ctx.fill();
+
+      ctx.fillStyle = isUser ? "#f8fafc" : "#1a1a1a";
+      roundRect(ctx, -12, -10, 24, 6, 4);
+      ctx.fill();
+
+      ctx.fillStyle = helmetColor;
+      ctx.beginPath();
+      ctx.arc(0, -16, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isUser ? "#9ca3af" : "#d1d5db";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-5, -15);
+      ctx.lineTo(5, -15);
+      ctx.stroke();
+
+      if (hasBall) {
+        ctx.fillStyle = "#7b4a1f";
+        ctx.beginPath();
+        ctx.ellipse(10, 4, 4, 6, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const fieldX = (canvas.width - world.width) / 2;
+      const screenX = fieldX + player.x;
+      const screenY = worldToScreenY(player.y);
+
+      if (player.invuln > 0 && Math.floor(player.invuln / 4) % 2 === 0) return;
+
+      drawFootballPlayer(
+        screenX,
+        screenY,
+        "#ffffff",
+        "#f5f5f5",
+        "#d1d5db",
+        player.facingX,
+        player.facingY,
+        true,
+        true
+      );
+    }
+
+    function drawBlockers() {
+      const fieldX = (canvas.width - world.width) / 2;
+      blockers.forEach(b => {
+        const sx = fieldX + b.x;
+        const sy = worldToScreenY(b.y);
+        if (sy < -60 || sy > canvas.height + 60) return;
+
+        drawFootballPlayer(
+          sx,
+          sy,
+          "#cbd5e1",
+          "#60a5fa",
+          "#93c5fd",
+          0,
+          -1,
+          false,
+          false
+        );
+      });
+    }
+
+    function drawDefenders() {
+      const fieldX = (canvas.width - world.width) / 2;
+      defenders.forEach(d => {
+        const sx = fieldX + d.x;
+        const sy = worldToScreenY(d.y);
+        if (sy < -60 || sy > canvas.height + 60) return;
+
+        const fx = player.x - d.x;
+        const fy = player.y - d.y;
+
+        drawFootballPlayer(
+          sx,
+          sy,
+          "#0a0a0a",
+          d.trim,
+          d.pants,
+          fx,
+          fy,
+          false,
+          false
+        );
+      });
+    }
+
+    function drawBullets() {
+      const fieldX = (canvas.width - world.width) / 2;
+      bullets.forEach(b => {
+        const sx = fieldX + b.x;
+        const sy = worldToScreenY(b.y);
+
+        ctx.fillStyle = "#4fc3ff";
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath();
+        ctx.arc(sx - 1.5, sy - 1.5, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawSplats() {
+      const fieldX = (canvas.width - world.width) / 2;
+      splats.forEach(s => {
+        const sx = fieldX + s.x;
+        const sy = worldToScreenY(s.y);
+
+        ctx.save();
+        ctx.globalAlpha = s.life / 18;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(sx + 10, sy - 4, s.r * 0.42, 0, Math.PI * 2);
+        ctx.arc(sx - 8, sy + 4, s.r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function drawReloadBar() {
+      if (player.ammo > 0) return;
+      const w = 140;
+      const h = 12;
+      const x = canvas.width / 2 - w / 2;
+      const y = canvas.height - 248;
+      const progress = Math.min(1, player.reload / 48);
+
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      roundRect(ctx, x, y, w, h, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#4fc3ff";
+      roundRect(ctx, x, y, w * progress, h, 6);
+      ctx.fill();
+    }
+
+    function drawKickoffElements() {
+      if (!kickoff.active) return;
+
+      const fieldX = (canvas.width - world.width) / 2;
+      const tx = fieldX + kickoff.targetX;
+      const ty = worldToScreenY(kickoff.targetY);
+      const bx = fieldX + kickoff.ballX;
+      const by = worldToScreenY(kickoff.ballY);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(79,195,255,0.95)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx - 10, ty);
+      ctx.lineTo(tx + 10, ty);
+      ctx.moveTo(tx, ty - 10);
+      ctx.lineTo(tx, ty + 10);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(0.4);
+      ctx.fillStyle = "#7b4a1f";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#d8c0a8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-3, -2);
+      ctx.lineTo(3, 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPhaseText() {
+      if (state.phase === "kickoff") {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        roundRect(ctx, canvas.width / 2 - 126, 132, 252, 42, 12);
+        ctx.fill();
+        ctx.fillStyle = "white";
+        ctx.font = "bold 20px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Track the kick and follow blocks", canvas.width / 2, 160);
+        ctx.restore();
+      }
+    }
+
+    function loop() {
+      animId = requestAnimationFrame(loop);
+      drawField();
+      drawSplats();
+      drawBlockers();
+      drawDefenders();
+      drawBullets();
+      drawKickoffElements();
+      drawPlayer();
+      drawReloadBar();
+      drawPhaseText();
+      update();
+    }
+
+    function updateStickFromPointer(e) {
+      const rect = joystickArea.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      let x = e.clientX - cx;
+      let y = e.clientY - cy;
+
+      const dist = Math.hypot(x, y);
+      if (dist > joystick.maxDist) {
+        x = (x / dist) * joystick.maxDist;
+        y = (y / dist) * joystick.maxDist;
+      }
+
+      joystick.dx = x / joystick.maxDist;
+      joystick.dy = y / joystick.maxDist;
+      stick.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    joystickArea.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      joystick.active = true;
+      joystick.pointerId = e.pointerId;
+      joystickArea.setPointerCapture(e.pointerId);
+      updateStickFromPointer(e);
+    });
+
+    joystickArea.addEventListener("pointermove", (e) => {
+      if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+      e.preventDefault();
+      updateStickFromPointer(e);
+    });
+
+    function releaseStick(e) {
+      if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+      e.preventDefault();
+      resetStick();
+    }
+
+    joystickArea.addEventListener("pointerup", releaseStick);
+    joystickArea.addEventListener("pointercancel", releaseStick);
+
+    function bindButton(el, fn) {
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        fn();
+      });
+    }
+
+    bindButton(shootBtn, shoot);
+    bindButton(jukeBtn, juke);
+    bindButton(upgradeBtnTop, openUpgradeMenu);
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+    closeUpgradeBtn.addEventListener("click", closeUpgradeMenu);
+
+    speedUpgradeBtn.addEventListener("click", () => buyUpgrade("speed"));
+    shootUpgradeBtn.addEventListener("click", () => buyUpgrade("shoot"));
+    jukeUpgradeBtn.addEventListener("click", () => buyUpgrade("juke"));
+
+    updateHud();
+    refreshUpgradeMenu();
+    drawField();
+    drawPlayer();
+  </script>
+</body>
+</html>
